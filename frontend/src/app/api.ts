@@ -1,5 +1,6 @@
+
 import { Injectable, inject } from '@angular/core';
-import { HttpClient,HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 
 export interface RuleCount {
   rule_code: string;
@@ -39,34 +40,134 @@ export interface UploadResult {
   payments_rejected: number;
 }
 
+// Reconciliation interfaces
 export interface ReconcileResult {
   as_of: string;
   exceptions: number;
 }
 
-@Injectable({ providedIn: 'root' })
+export type SuggestionStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface Suggestion {
+  id: number;
+  exception_id: number;
+  action: string;
+  rationale: string;
+  source: 'llm' | 'rule_based' | 'fallback';
+  model: string | null;
+  status: SuggestionStatus;
+  reviewer_note: string | null;
+  created_at: string;
+  decided_at: string | null;
+}
+
+export interface SuggestionPage {
+  total: number;
+  limit: number;
+  offset: number;
+  items: Suggestion[];
+}
+
+@Injectable({
+  providedIn: 'root'
+})
 export class Api {
+
   private http = inject(HttpClient);
+
   private base = 'http://127.0.0.1:8000';
 
-    upload(invoices: File, payments: File) {
+  upload(invoices: File, payments: File) {
     const form = new FormData();
+
     form.append('invoices', invoices);
     form.append('payments', payments);
-    return this.http.post<UploadResult>(`${this.base}/data/upload`, form);
+
+    return this.http.post<UploadResult>(
+      `${this.base}/data/upload`,
+      form
+    );
   }
 
   reconcile() {
-    return this.http.post<ReconcileResult>(`${this.base}/reconcile`, {});
+    return this.http.post<ReconcileResult>(
+      `${this.base}/reconcile`,
+      {}
+    );
   }
-  
+
   getSummary() {
-    return this.http.get<SummaryResponse>(`${this.base}/summary`);
+    return this.http.get<SummaryResponse>(
+      `${this.base}/summary`
+    );
   }
 
   getExceptions(rule: string, limit: number, offset: number) {
-    let params = new HttpParams().set('limit', limit).set('offset', offset);
-    if (rule) params = params.set('rule', rule);
-    return this.http.get<ExceptionPage>(`${this.base}/exceptions`, { params });
+    let params = new HttpParams()
+      .set('limit', limit)
+      .set('offset', offset);
+
+    if (rule) {
+      params = params.set('rule', rule);
+    }
+
+    return this.http.get<ExceptionPage>(
+      `${this.base}/exceptions`,
+      { params }
+    );
+  }
+
+  getSuggestions(
+    status: SuggestionStatus | '',
+    limit: number,
+    offset: number
+  ) {
+    let params = new HttpParams()
+      .set('limit', limit)
+      .set('offset', offset);
+
+    if (status) {
+      params = params.set('status', status);
+    }
+
+    return this.http.get<SuggestionPage>(
+      `${this.base}/suggestions`,
+      { params }
+    );
+  }
+
+  decide(
+    id: number,
+    decision: 'approve' | 'reject',
+    note: string,
+    apiKey: string
+  ) {
+    const body: {
+      decision: 'approve' | 'reject';
+      note?: string;
+    } = {
+      decision
+    };
+
+    if (note) {
+      body.note = note;
+    }
+
+    return this.http.post<Suggestion>(
+      `${this.base}/suggestions/${id}/decision`,
+      body,
+      {
+        headers: {
+          'X-API-Key': apiKey
+        }
+      }
+    );
+  }
+
+  createSuggestion(exceptionId: number) {
+    return this.http.post<Suggestion>(
+      `${this.base}/exceptions/${exceptionId}/suggestion`,
+      {}
+    );
   }
 }
