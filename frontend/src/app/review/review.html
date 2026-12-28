@@ -1,0 +1,102 @@
+﻿<section aria-label="Suggestion review">
+  <div>
+    <label for="status-filter">Status</label>
+    <select
+      id="status-filter"
+      [value]="status()"
+      (change)="setStatus($any($event.target).value)"
+    >
+      @for (s of statuses; track s) {
+        <option [value]="s">{{ s || 'All' }}</option>
+      }
+    </select>
+  </div>
+
+  <div>
+    <label for="reviewer-key">Reviewer API Key</label>
+    <input
+      id="reviewer-key"
+      type="password"
+      autocomplete="off"
+      [value]="reviewerKey()"
+      (input)="setKey($any($event.target).value)"
+    />
+  </div>
+
+  @if (message(); as msg) {
+    <p role="status" aria-live="polite">{{ msg }}</p>
+  }
+
+  @if (error(); as err) {
+    <p role="alert">{{ err }}</p>
+  }
+
+  @if (loading()) {
+    <p role="status">Loading suggestions...</p>
+  }
+
+  <table>
+    <caption>Suggestions review</caption>
+    <thead>
+      <tr>
+        <th scope="col">ID</th>
+        <th scope="col">Exception</th>
+        <th scope="col">Action</th>
+        <th scope="col">Rationale</th>
+        <th scope="col">Status</th>
+        <th scope="col">Note</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of result()?.items ?? []; track item.id) {
+        <tr>
+          <td>{{ item.id }}</td>
+          <td>#{{ item.exception_id }}</td>
+          <td>{{ item.action }}</td>
+          <td>{{ item.rationale }}</td>
+          <td>{{ item.status }}</td>
+          <td>
+            <label class="sr-only" for="note-{{ item.id }}">Note for suggestion {{ item.id }}</label>
+            <input
+              id="note-{{ item.id }}"
+              type="text"
+              [value]="notes()[item.id] ?? ''"
+              (input)="setNote(item.id, $any($event.target).value)"
+              placeholder="Optional note"
+            />
+          </td>
+          <td>
+            @if (item.status === 'PENDING') {
+              <button type="button" (click)="decide(item, 'approve')">Approve</button>
+              <button type="button" (click)="decide(item, 'reject')">Reject</button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        @if (!loading() && !error()) {
+          <tr>
+            <td colspan="7">No suggestions to review.</td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+
+  <nav aria-label="Pagination">
+    <button
+      type="button"
+      (click)="prev()"
+      [disabled]="loading() || !canPrev()"
+    >
+      Previous
+    </button>
+    <button
+      type="button"
+      (click)="next()"
+      [disabled]="loading() || !canNext()"
+    >
+      Next
+    </button>
+  </nav>
+</section>
