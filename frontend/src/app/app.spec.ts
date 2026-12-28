@@ -21,6 +21,6 @@ describe('App', () => {
     const links = Array.from<HTMLAnchorElement>(
       fixture.nativeElement.querySelectorAll('a'),
     ).map((a) => a.textContent!.trim());
-    expect(links).toEqual(['Summary', 'Exceptions', 'Upload']);
+    expect(links).toEqual(['Summary', 'Exceptions', 'Upload', 'Review']);    
   });
 });
