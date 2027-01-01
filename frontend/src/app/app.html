@@ -1,7 +1,12 @@
-<nav>
-  <a routerLink="/summary">Summary</a> |
-  <a routerLink="/exceptions">Exceptions</a> |
-  <a routerLink="/upload">Upload</a>
-  <a routerLink="/review">Review</a>
-</nav>
-<router-outlet />
+<header class="site-header">
+  <span class="brand">Invoice Reconciliation</span>
+  <nav aria-label="Main">
+    <a routerLink="/summary" routerLinkActive="active" ariaCurrentWhenActive="page">Summary</a>
+    <a routerLink="/exceptions" routerLinkActive="active" ariaCurrentWhenActive="page">Exceptions</a>
+    <a routerLink="/upload" routerLinkActive="active" ariaCurrentWhenActive="page">Upload</a>
+    <a routerLink="/review" routerLinkActive="active" ariaCurrentWhenActive="page">Review</a>
+  </nav>
+</header>
+<main>
+  <router-outlet />
+</main>

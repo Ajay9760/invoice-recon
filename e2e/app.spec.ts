@@ -70,3 +70,27 @@ test('malformed CSV shows a validation error and keeps existing data', async ({ 
   const summary = await (await request.get(`${API}/summary`)).json();
   expect(summary.invoices).toBe(1000); // the failed upload did not wipe the data
 });
+
+// Needs the API started with REVIEWER_API_KEY set to the same value in this shell.
+const reviewerKey = process.env.REVIEWER_API_KEY;
+
+test('suggest from Exceptions, then reject wrong key / approve on Review', async ({ page }) => {
+  test.skip(!reviewerKey, 'set REVIEWER_API_KEY (same value as the API) to run this test');
+
+  await page.goto('/exceptions');
+  await page.getByText('60 results · page 1').waitFor();
+  await page.getByRole('button', { name: /^Get suggestion for exception \d+$/ }).first().click();
+  await expect(page.getByText('awaiting review')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Review', exact: true }).click();
+  const approve = page.getByRole('button', { name: /^Approve suggestion \d+$/ }).first();
+  await expect(approve).toBeVisible();
+
+  await page.getByLabel('Reviewer key').fill('definitely-wrong');
+  await approve.click();
+  await expect(page.getByText('Wrong reviewer key.')).toBeVisible();
+
+  await page.getByLabel('Reviewer key').fill(reviewerKey!);
+  await approve.click();
+  await expect(page.getByText(/Suggestion \d+ approved\./)).toBeVisible();
+});

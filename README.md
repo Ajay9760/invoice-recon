@@ -184,7 +184,7 @@ python -m pip install -r requirements.txt
 python -m pytest --cov=app
 ```
 
-The repository currently documents **80 tests**. The command also reports coverage for the `app` package.
+The backend has **130 pytest tests** (run `python -m pytest -q` for the current count). The command also reports coverage for the `app` package.
 
 ### 5. Start the API
 
@@ -288,6 +288,38 @@ Evaluation: `python eval/run_eval.py` scores the rule-based baseline on 20 hand-
 `python eval/run_eval.py --llm` scores whichever LLM the environment selects. The labels are judgement calls and the set is small,
 so treat the score as a smoke test, not a benchmark.
 
+## Web UI
+
+The Angular app (`frontend/`, Angular 21, standalone components and signals) has four pages:
+
+| Page | What it does |
+|---|---|
+| Summary | Invoice and exception counts by rule and severity |
+| Exceptions | Filter by rule, page through results, and press **Get suggestion** on a row to ask for a remediation |
+| Upload | Upload an invoices CSV and a payments CSV and reconcile |
+| Review | Human review queue for AI suggestions: filter by status, add a note, **Approve** or **Reject** |
+
+Run it (API on port 8000 first):
+
+```bash
+cd frontend
+npm ci
+npx ng serve          # http://localhost:4200
+```
+
+Try the review flow locally:
+
+1. Start the API with a reviewer key: `REVIEWER_API_KEY=local-dev-key python -m uvicorn app.main:create_app --factory`
+   (PowerShell: `$env:REVIEWER_API_KEY = "local-dev-key"` first).
+2. Upload data (or `POST /data/generate`) and reconcile, then open **Exceptions** and press **Get suggestion** on a row.
+3. Open **Review**, type the reviewer key, and approve or reject. A wrong key shows "Wrong reviewer key", and a suggestion someone else already decided shows "already decided".
+
+UI behaviour worth knowing:
+- The reviewer key is held in memory only. It is never written to `localStorage` and is gone after a reload.
+- Approving or rejecting only records the decision on the suggestion. It does not edit any invoice or payment.
+- Each exception row allows one suggestion per page visit. The API itself does not de-duplicate (see limitations).
+- Controls are labelled, tables have captions, and results are announced through live regions. An automated axe-core scan (WCAG 2.1 A/AA, light and dark mode) reported no violations on all four pages.
+
 ## Testing
 
 Run the full test suite:
@@ -312,6 +344,24 @@ TEST_DATABASE_URL="postgresql+psycopg2://recon:recon@localhost:5433/recon" pytho
 ```
 
 The PostgreSQL test URL above assumes the repository's default Docker Compose database configuration is running and reachable on host port `5433`.
+
+**Frontend unit tests** (Vitest via the Angular CLI, 21 tests):
+
+```bash
+cd frontend
+npx ng test --watch=false
+```
+
+**End-to-end tests** (Playwright, real browser against the running API and `ng serve`):
+
+```bash
+cd e2e
+npm ci
+npx playwright install chromium
+npx playwright test
+```
+
+The suggestion and review flow test only runs when `REVIEWER_API_KEY` is set in the shell running the tests **and** the API was started with the same value; otherwise it is skipped. Continuous integration (pull requests and pushes to `main`) runs the backend tests with a coverage gate, the frontend unit tests and a frontend build; the end-to-end suite is run locally.
 
 ## Project structure
 
@@ -340,6 +390,8 @@ invoice-recon/
 - **No currency conversion:** values are validated, but the system does not convert amounts between currencies.
 - **Authentication:** authentication is not currently implemented.
 - **CORS:** the configured frontend origin is `http://localhost:4200`.
+- **Duplicate suggestions:** `POST /exceptions/{id}/suggestion` creates a new suggestion on every call. The UI prevents a second click per page visit, but calling the API directly (or reloading the page) can queue several pending suggestions for one exception.
+- **Reviewer identity:** a single shared `REVIEWER_API_KEY` gates decisions. It proves the caller is a reviewer, not which reviewer; decisions are not attributed to a user.
 
 These constraints describe the current implementation and should be considered before using the project with production financial data.
 

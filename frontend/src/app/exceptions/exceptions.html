@@ -1,26 +1,77 @@
 <h2>Exceptions</h2>
-<select #sel (change)="setRule(sel.value)">
-  <option value="">All rules</option>
-  @for (r of rules; track r) {
-    <option [value]="r">{{ r }}</option>
-  }
-</select>
+
+<div class="toolbar">
+  <div class="field">
+    <label for="rule-filter">Rule</label>
+    <select id="rule-filter" #sel (change)="setRule(sel.value)">
+      <option value="">All rules</option>
+      @for (r of rules; track r) {
+        <option [value]="r" [selected]="r === rule()">{{ r }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+<p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+
+@if (loadError()) {
+  <p class="msg error" role="alert">{{ loadError() }}</p>
+}
 
 @if (result(); as r) {
-  <p>{{ r.total }} results · page {{ page() + 1 }}</p>
-  <table>
-    <tr><th>Rule</th><th>Severity</th><th>Record</th><th>Detail</th></tr>
-    @for (e of r.items; track e.id) {
-      <tr>
-        <td>{{ e.rule_code }}</td>
-        <td>{{ e.severity }}</td>
-        <td>{{ e.invoice_id ? 'Invoice ' + e.invoice_id : 'Payment ' + e.payment_id }}</td>
-        <td>{{ e.detail }}</td>
-      </tr>
-    }
-  </table>
-  <button (click)="prev()" [disabled]="page() === 0">Prev</button>
-  <button (click)="next()" [disabled]="isLast(r)">Next</button>
-} @else {
-  <p>Loading…</p>
+  <p class="muted">{{ r.total }} results · page {{ page() + 1 }}</p>
+  <div class="table-wrap">
+    <table>
+      <caption class="sr-only">Reconciliation exceptions</caption>
+      <thead>
+        <tr>
+          <th scope="col">Rule</th>
+          <th scope="col">Severity</th>
+          <th scope="col">Record</th>
+          <th scope="col">Detail</th>
+          <th scope="col">AI suggestion</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of r.items; track e.id) {
+          <tr>
+            <td>{{ e.rule_code }}</td>
+            <td><span class="badge" [class]="'sev-' + e.severity">{{ e.severity }}</span></td>
+            <td class="nowrap">{{ e.invoice_id ? 'Invoice ' + e.invoice_id : 'Payment ' + e.payment_id }}</td>
+            <td>{{ e.detail }}</td>
+            <td>
+              @if (suggestionFor(e.id); as s) {
+                <div class="suggested">
+                  <span class="badge badge-action">{{ s.action }}</span>
+                  <span class="muted">awaiting review</span>
+                  <a routerLink="/review">Open Review</a>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="isBusy(e.id)"
+                  [attr.aria-label]="'Get suggestion for exception ' + e.id"
+                  (click)="suggest(e.id)"
+                >
+                  {{ isBusy(e.id) ? 'Asking…' : 'Get suggestion' }}
+                </button>
+                @if (errorFor(e.id)) {
+                  <span class="msg error inline" role="alert">{{ errorFor(e.id) }}</span>
+                }
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="empty">No exceptions for this filter.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <button type="button" (click)="prev()" [disabled]="page() === 0">Prev</button>
+    <button type="button" (click)="next()" [disabled]="isLast(r)">Next</button>
+  </div>
+} @else if (!loadError()) {
+  <p class="muted">Loading…</p>
 }

@@ -103,4 +103,31 @@ describe('Review', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('already decided');
   });
+
+  it('maps 401 and 503 to clear messages', () => {
+    const cases: [number, string][] = [
+      [401, 'Wrong reviewer key.'],
+      [503, 'Reviewer key is not configured on the server.'],
+    ];
+    for (const [status, text] of cases) {
+      const fixture = loaded();
+      fixture.componentInstance.setKey('k');
+      fixture.nativeElement.querySelector('tbody button').click();
+      http
+        .expectOne((r) => r.url.endsWith('/suggestions/1/decision'))
+        .flush({ detail: 'x' }, { status, statusText: 'err' });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(text);
+    }
+  });
+
+  it('shows an empty-state row when there are no suggestions', () => {
+    const fixture = TestBed.createComponent(Review);
+    fixture.detectChanges();
+    http
+      .expectOne((r) => r.url.endsWith('/suggestions'))
+      .flush({ items: [], total: 0, limit: 20, offset: 0 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('td.empty').textContent).toContain('No suggestions');
+  });
 });
