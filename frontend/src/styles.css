@@ -1,1 +1,121 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global styles. Colours are chosen to meet WCAG AA contrast in light and dark. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --text: #1b1f24;
+  --muted: #4b5563;
+  --border: #d0d5dd;
+  --accent: #1d4ed8;
+  --accent-text: #ffffff;
+  --ok-bg: #dcfce7;   --ok-text: #14532d;
+  --warn-bg: #fef3c7; --warn-text: #78350f;
+  --bad-bg: #fee2e2;  --bad-text: #7f1d1d;
+  --info-bg: #e0e7ff; --info-text: #312e81;
+  --neutral-bg: #e5e7eb; --neutral-text: #1f2937;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1218;
+    --surface: #181d26;
+    --text: #e8ebf0;
+    --muted: #b3bcc9;
+    --border: #364152;
+    --accent: #7aa2ff;
+    --accent-text: #0b1020;
+    --ok-bg: #14532d;   --ok-text: #dcfce7;
+    --warn-bg: #78350f; --warn-text: #fef3c7;
+    --bad-bg: #7f1d1d;  --bad-text: #fee2e2;
+    --info-bg: #312e81; --info-text: #e0e7ff;
+    --neutral-bg: #2b3442; --neutral-text: #e8ebf0;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+main { max-width: 1200px; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
+h2 { margin: 0.5rem 0 0.75rem; font-size: 1.5rem; }
+
+a { color: var(--accent); }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.muted { color: var(--muted); }
+
+/* Header and navigation */
+.site-header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem;
+  padding: 0.75rem 1.25rem; background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.brand { font-weight: 700; }
+.site-header nav { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.site-header nav a {
+  padding: 0.35rem 0.75rem; border-radius: 6px; text-decoration: none; color: var(--text);
+}
+.site-header nav a:hover { background: var(--neutral-bg); }
+.site-header nav a.active { background: var(--accent); color: var(--accent-text); }
+
+/* Forms */
+.toolbar { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin: 0.75rem 0 1rem; }
+.field { display: flex; flex-direction: column; gap: 0.25rem; }
+.field label { font-weight: 600; }
+select, input[type="text"], input[type="password"] {
+  font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.6rem; min-width: 14rem;
+}
+td input[type="text"] { min-width: 10rem; width: 100%; }
+
+/* Buttons */
+button {
+  font: inherit; cursor: pointer; border-radius: 6px; padding: 0.4rem 0.9rem;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text);
+}
+button.secondary { background: transparent; color: var(--accent); }
+button.approve { background: var(--ok-text); border-color: var(--ok-text); color: var(--ok-bg); }
+button.reject { background: var(--bad-text); border-color: var(--bad-text); color: var(--bad-bg); }
+@media (prefers-color-scheme: dark) {
+  button.approve { background: var(--ok-bg); border-color: var(--ok-bg); color: var(--ok-text); }
+  button.reject { background: var(--bad-bg); border-color: var(--bad-bg); color: var(--bad-text); }
+}
+button:disabled { cursor: not-allowed; opacity: 0.6; }
+.actions { display: flex; gap: 0.5rem; }
+.pager { display: flex; gap: 0.5rem; margin-top: 1rem; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: var(--neutral-bg); color: var(--neutral-text); font-weight: 600; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+td.nowrap { white-space: nowrap; }
+.suggested { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; }
+td.empty { text-align: center; color: var(--muted); padding: 1.5rem; }
+
+/* Badges */
+.badge {
+  display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.8rem;
+  font-weight: 600; background: var(--neutral-bg); color: var(--neutral-text);
+}
+.sev-HIGH, .st-REJECTED { background: var(--bad-bg); color: var(--bad-text); }
+.sev-MEDIUM, .st-PENDING { background: var(--warn-bg); color: var(--warn-text); }
+.sev-LOW, .st-APPROVED { background: var(--ok-bg); color: var(--ok-text); }
+.badge-action { background: var(--info-bg); color: var(--info-text); font-family: ui-monospace, monospace; }
+
+/* Messages */
+.msg { padding: 0.5rem 0.75rem; border-radius: 6px; margin: 0.5rem 0; }
+.msg.success { background: var(--ok-bg); color: var(--ok-text); }
+.msg.error { background: var(--bad-bg); color: var(--bad-text); }
+.msg.inline { display: inline-block; margin: 0 0 0 0.5rem; padding: 0.1rem 0.5rem; }

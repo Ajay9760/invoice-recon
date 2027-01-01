@@ -1,4 +1,4 @@
-﻿import { Component, inject, signal } from '@angular/core';
+﻿import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Api, Suggestion, SuggestionPage, SuggestionStatus } from '../api';
 
@@ -7,6 +7,7 @@ import { Api, Suggestion, SuggestionPage, SuggestionStatus } from '../api';
   imports: [],
   templateUrl: './review.html',
   styleUrl: './review.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Review {
   private api = inject(Api);
