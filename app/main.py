@@ -6,12 +6,12 @@ from datetime import date
 from typing import Literal
 
 import pandas as pd
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
-from app import db, generator, llm, observability, pipeline, queries, suggestions
+from app import config, db, generator, llm, observability, pipeline, queries, suggestions
 
 
 class Decision(BaseModel):
@@ -35,12 +35,13 @@ def create_app(engine=None, suggester: llm.Suggester | None = None) -> FastAPI:
     suggester = suggester or llm.get_suggester()
     app = FastAPI(title="Invoice Reconciliation Platform")
     observability.install(app)
-    app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:4200"],
+    app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(),
                        allow_methods=["*"], allow_headers=["*"])
 
     @app.get("/", include_in_schema=False)
-    def root():
-        return RedirectResponse(url="/docs")
+    def root(request: Request):
+        # root_path is "/api" when mounted behind the web app, "" when run on its own
+        return RedirectResponse(url=request.scope.get("root_path", "") + "/docs")
     
     
     @app.get("/health")                                                    # 1
@@ -50,15 +51,21 @@ def create_app(engine=None, suggester: llm.Suggester | None = None) -> FastAPI:
 
     @app.post("/data/generate")                                            # 2
     def generate_data(n: int = Query(10_000, ge=500, le=200_000), seed: int = 42):
+        if n > config.max_generate():
+            raise HTTPException(status_code=422, detail=f"n may not exceed {config.max_generate()} on this server")
         data = generator.generate(n=n, seed=seed, as_of=date.today())
         pipeline.load_reference(engine, data["vendors"], data["customers"], data["tax_rates"])
         return pipeline.ingest(engine, data["invoices"], data["payments"])
 
     @app.post("/data/upload")                                              # 3
     async def upload(invoices: UploadFile = File(...), payments: UploadFile = File(...)):
+        limit = config.max_upload_bytes()
+        inv_bytes, pay_bytes = await invoices.read(), await payments.read()
+        if len(inv_bytes) > limit or len(pay_bytes) > limit:
+            raise HTTPException(status_code=413, detail=f"each CSV may be at most {limit // (1024 * 1024)} MB")
         try:
-            inv = pd.read_csv(io.BytesIO(await invoices.read()), dtype=str, keep_default_na=False)
-            pay = pd.read_csv(io.BytesIO(await payments.read()), dtype=str, keep_default_na=False)
+            inv = pd.read_csv(io.BytesIO(inv_bytes), dtype=str, keep_default_na=False)
+            pay = pd.read_csv(io.BytesIO(pay_bytes), dtype=str, keep_default_na=False)
             return pipeline.ingest(engine, inv, pay)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc))
