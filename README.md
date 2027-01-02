@@ -303,7 +303,7 @@ blueprint is included.
 3. Wait for the first build (a few minutes). Your app is at `https://<service-name>.onrender.com`.
 4. Put that URL in the repository's **About → Website** field and in the line below.
 
-**Live demo:** _add your URL here after the first deploy_ (the free plan sleeps after ~15 minutes idle, so the first request can take up to a minute).
+**Live demo:** https://invoice-recon-datm.onrender.com (shared synthetic data; reviewer key `demo-reviewer`). The free plan sleeps after ~15 minutes idle, so the first request can take up to a minute.
 
 The same image runs anywhere that runs a Docker container and provides `$PORT` (Hugging Face Spaces,
 Fly.io, Railway, Cloud Run):
