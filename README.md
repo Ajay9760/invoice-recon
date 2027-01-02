@@ -214,6 +214,8 @@ Default local endpoints:
 | Swagger UI | `http://localhost:8000/docs` |
 | PostgreSQL | `localhost:5433` |
 
+In Compose the web container serves the production build and proxies `/api/` to the API container, so the browser only talks to `http://localhost:4200`.
+
 The Compose configuration maps host port `5433` to PostgreSQL's container port `5432`. Services inside the Compose network connect to the database using its service hostname and container port.
 
 To stop the services:
@@ -287,6 +289,44 @@ without its key fails at startup instead of silently downgrading.
 Evaluation: `python eval/run_eval.py` scores the rule-based baseline on 20 hand-labelled cases;
 `python eval/run_eval.py --llm` scores whichever LLM the environment selects. The labels are judgement calls and the set is small,
 so treat the score as a smoke test, not a benchmark.
+
+## Deploy it (free, one service)
+
+`Dockerfile.demo` builds the Angular app and bundles it with the API into **one image on one port**:
+the app is served at `/` and the JSON API (plus Swagger at `/api/docs`) under `/api`. A `render.yaml`
+blueprint is included.
+
+**On Render (free plan):**
+
+1. Push this repository to GitHub (it already is).
+2. In the Render dashboard choose **New → Blueprint**, pick this repository and approve the plan.
+3. Wait for the first build (a few minutes). Your app is at `https://<service-name>.onrender.com`.
+4. Put that URL in the repository's **About → Website** field and in the line below.
+
+**Live demo:** _add your URL here after the first deploy_ (the free plan sleeps after ~15 minutes idle, so the first request can take up to a minute).
+
+The same image runs anywhere that runs a Docker container and provides `$PORT` (Hugging Face Spaces,
+Fly.io, Railway, Cloud Run):
+
+```bash
+docker build -f Dockerfile.demo -t invoice-recon-demo .
+docker run -p 8000:8000 -e REVIEWER_API_KEY=demo-reviewer -e DEMO_SEED=2000 invoice-recon-demo
+# open http://localhost:8000
+```
+
+| Variable | Purpose | Demo value |
+|---|---|---|
+| `DATABASE_URL` | SQLAlchemy URL. The image default is SQLite in `/tmp`, so data is lost on restart | `sqlite:////tmp/recon.db` |
+| `DEMO_SEED` | Generate and reconcile this many synthetic invoices at start-up when the database is empty | `2000` |
+| `REVIEWER_API_KEY` | Key needed to approve or reject suggestions | `demo-reviewer` (public, change it for anything real) |
+| `MAX_GENERATE` / `MAX_UPLOAD_MB` | Caps on `POST /data/generate` and on each uploaded CSV | `5000` / `2` |
+| `CORS_ORIGINS` | Comma-separated browser origins, only needed if the UI is hosted on a different origin than the API | `http://localhost:4200` |
+| `LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | Leave unset on a public server so suggestions come from the rule-based suggester and nobody can spend your LLM quota | unset |
+
+What to know before you share the link:
+- **The data is shared and synthetic.** Anyone can upload or reconcile, which replaces the data for every visitor, and it resets to the seeded set on every restart. That is fine for a demo and wrong for real financial data.
+- **There are no user accounts.** The reviewer key only separates "can decide" from "can look".
+- **The free plan is slow to wake up** and has limited memory, which is why the caps above exist.
 
 ## Web UI
 
@@ -373,11 +413,14 @@ invoice-recon/
 │   ├── db.py              # Database schema and persistence
 │   ├── rules.py           # Reconciliation rules
 │   ├── pipeline.py        # Ingestion and reconciliation workflow
-│   └── main.py            # FastAPI application and endpoints
+│   ├── main.py            # FastAPI application and endpoints
+│   └── web.py             # Single-service wrapper: API under /api, Angular app at /
 ├── frontend/              # Frontend application
 ├── e2e/                   # End-to-end test assets
 ├── tests/                 # Automated tests
-├── Dockerfile             # API container image
+├── Dockerfile             # API container image (used by docker-compose)
+├── Dockerfile.demo        # API + Angular in one image (used by render.yaml)
+├── render.yaml            # Render blueprint
 ├── docker-compose.yml     # Local multi-service environment
 ├── requirements.txt       # Python dependencies
 └── pytest.ini             # Pytest configuration

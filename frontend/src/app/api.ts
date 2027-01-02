@@ -1,6 +1,7 @@
 
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { environment } from '../environments/environment';
 
 export interface RuleCount {
   rule_code: string;
@@ -75,7 +76,7 @@ export class Api {
 
   private http = inject(HttpClient);
 
-  private base = 'http://127.0.0.1:8000';
+  private base = environment.apiBase;
 
   upload(invoices: File, payments: File) {
     const form = new FormData();
